@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../app_state.dart';
 import '../models.dart';
+import '../report_pdf.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -39,14 +39,22 @@ class ResultsScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Matokeo', style: Theme.of(context).textTheme.headlineMedium),
-            if (result.processedAt != null)
-              Text(
-                _timeLabel(result.processedAt!),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkFaint),
+            Expanded(
+              child: Text('Matokeo', style: Theme.of(context).textTheme.headlineMedium),
+            ),
+            if (result.processedAt != null) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  _timeLabel(result.processedAt!),
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkFaint),
+                ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: 14),
@@ -64,7 +72,7 @@ class ResultsScreen extends StatelessWidget {
             _ProbabilityCard(result: result),
             const SizedBox(height: 12),
           ],
-          _ClinicalCard(result: result),
+          _ClinicalCard(result: result, duration: app.lastAnalysisDuration),
           const SizedBox(height: 12),
         ],
         if (result.qualityChecks.isNotEmpty) ...[
@@ -75,10 +83,10 @@ class ResultsScreen extends StatelessWidget {
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () => _copySummary(context, result),
+                onPressed: () => _sharePdf(context, result),
                 style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
-                icon: const Icon(Icons.copy_all_outlined, size: 16),
-                label: const Text('Nakili'),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                label: const Text('Hifadhi PDF'),
               ),
             ),
             const SizedBox(width: 10),
@@ -98,18 +106,16 @@ class ResultsScreen extends StatelessWidget {
     );
   }
 
-  void _copySummary(BuildContext context, AnalyzeResult result) {
-    final grade = result.grade;
-    final conf = (result.confidence * 100).toStringAsFixed(1);
-    final summary = 'Optsam Fundus AI Screening\n'
-        'Grade: ${result.labelId ?? '-'} (${grade?.shortLabel ?? result.label ?? '-'})\n'
-        'Uhakika: $conf%\n'
-        'Ushauri: ${grade?.timeline ?? '-'}\n'
-        'Hii ni msaada wa uchunguzi, si utambuzi wa mwisho.';
-    Clipboard.setData(ClipboardData(text: summary));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Muhtasari umenakiliwa. Unaweza kuushare.')),
-    );
+  Future<void> _sharePdf(BuildContext context, AnalyzeResult result) async {
+    try {
+      await shareReportPdf(result);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Imeshindikana kuunda PDF. Jaribu tena.')),
+        );
+      }
+    }
   }
 
   String _timeLabel(String iso) {
@@ -348,11 +354,19 @@ class _ProbabilityCard extends StatelessWidget {
 
 class _ClinicalCard extends StatelessWidget {
   final AnalyzeResult result;
-  const _ClinicalCard({required this.result});
+  final Duration? duration;
+  const _ClinicalCard({required this.result, this.duration});
 
   @override
   Widget build(BuildContext context) {
     final ref = result.referableProbability;
+    final checks = result.qualityChecks;
+    final passed = checks.where((c) => c.isPass).length;
+    final qualityLabel = checks.isEmpty ? '—' : (passed == checks.length ? 'Nzuri' : 'Angalia');
+    final qualitySub = checks.isEmpty ? 'Hakuna ukaguzi' : '$passed/${checks.length} zimepita';
+    final durationLabel =
+        duration == null ? '—' : '${(duration!.inMilliseconds / 1000).toStringAsFixed(1)}s';
+
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,6 +400,64 @@ class _ClinicalCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: MetricTile(
+                  label: 'Ubora wa picha',
+                  value: qualityLabel,
+                  sub: qualitySub,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: MetricTile(
+                  label: 'Muda',
+                  value: durationLabel,
+                  sub: 'Uchambuzi',
+                ),
+              ),
+            ],
+          ),
+          if (result.clinicalFindings.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'DALILI ZILIZOONEKANA',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.inkFaint,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            ...result.clinicalFindings.take(3).map(
+                  (finding) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(top: 6),
+                          width: 5,
+                          height: 5,
+                          decoration: const BoxDecoration(color: AppColors.teal, shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            finding,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(color: AppColors.inkSoft, height: 1.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+          ],
         ],
       ),
     );

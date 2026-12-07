@@ -115,6 +115,35 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     }
   }
 
+  Future<void> _showGuide() {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0F172A),
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Text(
+                'Mwongozo wa upigaji picha',
+                style: TextStyle(color: Color(0xFFF1F5F9), fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              SizedBox(height: 16),
+              _GuideStep(icon: Icons.center_focus_strong, text: 'Weka retina katikati ya duara la mwongozo.'),
+              _GuideStep(icon: Icons.light_mode_outlined, text: 'Hakikisha mwanga unatosha na hakuna glare.'),
+              _GuideStep(icon: Icons.phone_android, text: 'Shika simu kwa utulivu; usiangaike wakati wa kupiga.'),
+              _GuideStep(icon: Icons.visibility_outlined, text: 'Hakikisha retina inaonekana wazi, bila kivuli cha kope.'),
+              _GuideStep(icon: Icons.image_outlined, text: 'Unaweza pia kuchagua picha kutoka galeria.'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -186,8 +215,11 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                                 : const CircularProgressIndicator(color: Color(0xFF2DD4BF)),
                           ),
                         // Retinal alignment guide
-                        const IgnorePointer(
-                          child: CustomPaint(painter: _RetinaGuidePainter()),
+                        Semantics(
+                          label: 'Mwongozo wa retina: weka retina katikati ya duara',
+                          child: const IgnorePointer(
+                            child: CustomPaint(painter: _RetinaGuidePainter()),
+                          ),
                         ),
                       ],
                     ),
@@ -244,7 +276,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                   _RoundButton(
                     icon: Icons.grid_view_outlined,
                     label: 'Mwongozo wa upigaji picha',
-                    onTap: () {},
+                    onTap: _showGuide,
                   ),
                 ],
               ),
@@ -359,4 +391,30 @@ class _RetinaGuidePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _GuideStep extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _GuideStep({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: const Color(0xFF2DD4BF)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13, height: 1.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

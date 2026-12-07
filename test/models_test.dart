@@ -38,6 +38,7 @@ void main() {
             'anatomy': {'eye_laterality': 'Left Eye'},
             'biomarkers': {'referable_probability': 0.91},
             'urgency': 'Moderate',
+            'clinical_findings': ['Microaneurysms detected.', 'No PDR signs.'],
           },
         },
         'quality': {
@@ -61,6 +62,8 @@ void main() {
       expect(r.qualityChecks, hasLength(2));
       expect(r.qualityChecks.first.isPass, isTrue);
       expect(r.qualityChecks.last.isPass, isFalse);
+      expect(r.clinicalFindings, hasLength(2));
+      expect(r.clinicalFindings.first, 'Microaneurysms detected.');
       expect(r.grade?.shortLabel, 'Moderate NPDR');
     });
 

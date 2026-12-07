@@ -15,18 +15,37 @@ class OptsamApi {
   /// Set it at build time:
   /// flutter run --dart-define=OPTSAM_PROXY_URL=https://your-proxy.example.com
   ///
-  /// The default points at the host machine for the Android emulator.
+  /// The default is the deployed proxy. For local development use
+  /// --dart-define=OPTSAM_PROXY_URL=http://10.0.2.2:8787
   static const String baseUrl = String.fromEnvironment(
     'OPTSAM_PROXY_URL',
-    defaultValue: 'http://10.0.2.2:8787',
+    defaultValue: 'https://optsam-proxy.onrender.com',
   );
+
+  /// Optional shared token for the proxy (X-Proxy-Token).
+  static const String _proxyToken = String.fromEnvironment('OPTSAM_PROXY_TOKEN');
+
+  static Map<String, String> get _headers => {
+        if (_proxyToken.isNotEmpty) 'X-Proxy-Token': _proxyToken,
+      };
+
+  /// GET with a long timeout and one retry, to survive Render cold starts.
+  static Future<http.Response> _get(String path) async {
+    final uri = Uri.parse('$baseUrl$path');
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await http.get(uri, headers: _headers).timeout(const Duration(seconds: 45));
+      } catch (_) {
+        if (attempt >= 1) rethrow;
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
+    }
+  }
 
   /// Returns (ok, version/model info or error text).
   static Future<({bool ok, String detail})> checkHealth() async {
     try {
-      final res = await http
-          .get(Uri.parse('$baseUrl/api/health'))
-          .timeout(const Duration(seconds: 25));
+      final res = await _get('/api/health');
       if (res.statusCode != 200) {
         return (ok: false, detail: 'HTTP ${res.statusCode}');
       }
@@ -45,9 +64,7 @@ class OptsamApi {
 
   static Future<Map<String, dynamic>?> getModelInfo() async {
     try {
-      final res = await http
-          .get(Uri.parse('$baseUrl/api/model-info'))
-          .timeout(const Duration(seconds: 25));
+      final res = await _get('/api/model-info');
       if (res.statusCode != 200) return null;
       return jsonDecode(res.body) as Map<String, dynamic>;
     } catch (_) {
@@ -63,12 +80,13 @@ class OptsamApi {
         .post(
           Uri.parse('$baseUrl/api/analyze'),
           headers: {
+            ..._headers,
             'Content-Type': 'application/octet-stream',
             'X-Filename': filename,
           },
           body: bytes,
         )
-        .timeout(const Duration(seconds: 120));
+        .timeout(const Duration(seconds: 200));
 
     Map<String, dynamic> json;
     try {

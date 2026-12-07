@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../app_state.dart';
+import '../image_quality.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'camera_screen.dart';
@@ -21,12 +22,43 @@ class ScreeningScreen extends StatefulWidget {
 class _ScreeningScreenState extends State<ScreeningScreen> {
   final ImagePicker _picker = ImagePicker();
   File? _image;
+  ImageQuality? _quality;
+  bool _checkingQuality = false;
+
+  Future<void> _setImage(File file) async {
+    setState(() {
+      _image = file;
+      _quality = null;
+      _checkingQuality = true;
+    });
+
+    ImageQuality? quality;
+    try {
+      quality = await checkImageQuality(file);
+    } catch (_) {
+      quality = null;
+    }
+
+    if (!mounted || _image?.path != file.path) return;
+    setState(() {
+      _quality = quality;
+      _checkingQuality = false;
+    });
+  }
+
+  void _clearImage() {
+    setState(() {
+      _image = null;
+      _quality = null;
+      _checkingQuality = false;
+    });
+  }
 
   Future<void> _pickGallery() async {
     try {
       final x = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 92, maxWidth: 1800);
       if (x == null) return;
-      setState(() => _image = File(x.path));
+      await _setImage(File(x.path));
     } catch (_) {
       _showError('Imeshindikana kuchagua picha.');
     }
@@ -37,7 +69,7 @@ class _ScreeningScreenState extends State<ScreeningScreen> {
       MaterialPageRoute(builder: (_) => const CameraScreen()),
     );
     if (path != null && mounted) {
-      setState(() => _image = File(path));
+      await _setImage(File(path));
     }
   }
 
@@ -95,11 +127,25 @@ class _ScreeningScreenState extends State<ScreeningScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Picha ya Retina', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 4),
-              Text(
-                'Piga picha au chagua picha ya fundus kwa uchunguzi.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Picha ya Retina', style: Theme.of(context).textTheme.titleLarge),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Piga picha au chagua picha ya fundus kwa uchunguzi.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const _LangPill(),
+                ],
               ),
               const SizedBox(height: 14),
               Container(
@@ -116,21 +162,21 @@ class _ScreeningScreenState extends State<ScreeningScreen> {
                     const SizedBox(height: 8),
                     Text('Ongeza picha ya fundus', style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 4),
-                    Text('JPG/PNG kutoka kamera au galeria',
+                    Text('Tumia kamera au chagua kutoka galeria. Muundo: JPG/PNG.',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkFaint)),
                     const SizedBox(height: 14),
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: FilledButton.icon(
                             onPressed: _openCamera,
                             icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                            label: const Text('Kamera'),
+                            label: const Text('Piga picha'),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: FilledButton.icon(
+                          child: OutlinedButton.icon(
                             onPressed: _pickGallery,
                             icon: const Icon(Icons.image_outlined, size: 18),
                             label: const Text('Galeria'),
@@ -168,14 +214,17 @@ class _ScreeningScreenState extends State<ScreeningScreen> {
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 2),
-                            Text('Tayari kwa uchunguzi',
-                                style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkFaint)),
+                            Text(
+                              '${_formatBytes(_image!.lengthSync())} • Tayari kwa uchunguzi',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkFaint),
+                            ),
                           ],
                         ),
                       ),
-                      TextButton(
-                        onPressed: () => setState(() => _image = null),
-                        child: const Text('Ondoa'),
+                      IconButton(
+                        onPressed: _clearImage,
+                        tooltip: 'Ondoa picha',
+                        icon: const Icon(Icons.close, size: 18, color: AppColors.inkFaint),
                       ),
                     ],
                   ),
@@ -183,15 +232,34 @@ class _ScreeningScreenState extends State<ScreeningScreen> {
                 const SizedBox(height: 14),
                 const SectionLabel('Ukaguzi wa ubora'),
                 const SizedBox(height: 8),
-                const QualityRow(
-                  title: 'Picha imechaguliwa',
-                  detail: 'Picha iko tayari kutumwa kwa uchambuzi.',
-                ),
-                const SizedBox(height: 8),
-                const QualityRow(
-                  title: 'Muundo unaungwa mkono',
-                  detail: 'JPG/PNG kutoka kamera au galeria.',
-                ),
+                if (_checkingQuality)
+                  const QualityRow(
+                    title: 'Inakagua picha...',
+                    detail: 'Inakokotoa mwanga na uwazi wa picha.',
+                  )
+                else if (_quality != null) ...[
+                  QualityRow(
+                    title: _quality!.brightnessLabel,
+                    detail: _quality!.brightnessDetail,
+                    pass: _quality!.brightnessOk,
+                  ),
+                  const SizedBox(height: 8),
+                  QualityRow(
+                    title: _quality!.retinaLabel,
+                    detail: _quality!.retinaDetail,
+                    pass: _quality!.retinaOk,
+                  ),
+                ] else ...[
+                  const QualityRow(
+                    title: 'Picha imechaguliwa',
+                    detail: 'Picha iko tayari kutumwa kwa uchambuzi.',
+                  ),
+                  const SizedBox(height: 8),
+                  const QualityRow(
+                    title: 'Muundo unaungwa mkono',
+                    detail: 'JPG/PNG kutoka kamera au galeria.',
+                  ),
+                ],
               ],
               const SizedBox(height: 16),
               SizedBox(
@@ -212,7 +280,14 @@ class _ScreeningScreenState extends State<ScreeningScreen> {
                             Text('Inachanganua...'),
                           ],
                         )
-                      : const Text('Changanua picha'),
+                      : const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.biotech_outlined, size: 18),
+                            SizedBox(width: 8),
+                            Text('Changanua picha'),
+                          ],
+                        ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -223,4 +298,32 @@ class _ScreeningScreenState extends State<ScreeningScreen> {
       ],
     );
   }
+}
+
+class _LangPill extends StatelessWidget {
+  const _LangPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.tealSoft,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        'SW / EN',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.tealDark,
+              fontWeight: FontWeight.w800,
+            ),
+      ),
+    );
+  }
+}
+
+String _formatBytes(int bytes) {
+  if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+  return '$bytes B';
 }

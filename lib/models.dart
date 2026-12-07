@@ -115,6 +115,7 @@ class AnalyzeResult {
   final Map<String, double> probabilities;
   final List<String> rejectionReasons;
   final List<QualityCheck> qualityChecks;
+  final List<String> clinicalFindings;
   final String? eyeLaterality;
   final double? referableProbability;
   final String? urgency;
@@ -130,6 +131,7 @@ class AnalyzeResult {
     required this.probabilities,
     required this.rejectionReasons,
     required this.qualityChecks,
+    this.clinicalFindings = const [],
     this.eyeLaterality,
     this.referableProbability,
     this.urgency,
@@ -172,6 +174,15 @@ class AnalyzeResult {
     final biomarkers = c['biomarkers'];
     final b = biomarkers is Map ? biomarkers : const <String, dynamic>{};
 
+    final findings = <String>[];
+    final rawFindings = c['clinical_findings'];
+    if (rawFindings is List) {
+      for (final f in rawFindings) {
+        final text = f?.toString().trim() ?? '';
+        if (text.isNotEmpty) findings.add(text);
+      }
+    }
+
     final confRaw = p['confidence'];
     double conf = confRaw is num ? confRaw.toDouble() : 0.0;
     if (conf > 1) conf = conf / 100.0;
@@ -191,6 +202,7 @@ class AnalyzeResult {
       probabilities: probs,
       rejectionReasons: reasons,
       qualityChecks: checks,
+      clinicalFindings: findings,
       eyeLaterality: a['eye_laterality']?.toString(),
       referableProbability: refProb,
       urgency: c['urgency']?.toString(),

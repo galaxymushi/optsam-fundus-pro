@@ -14,6 +14,7 @@ class AppState extends ChangeNotifier {
   AnalyzeResult? latestResult;
   File? latestImage;
   String? latestFileName;
+  Duration? lastAnalysisDuration;
   List<HistoryEntry> history = [];
 
   Future<void> init() async {
@@ -37,6 +38,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<AnalyzeResult?> analyze(File file, String fileName) async {
+    final startedAt = DateTime.now();
     isAnalyzing = true;
     error = null;
     notifyListeners();
@@ -63,6 +65,7 @@ class AppState extends ChangeNotifier {
       error = e.toString().replaceFirst('Exception: ', '');
       return null;
     } finally {
+      lastAnalysisDuration = DateTime.now().difference(startedAt);
       isAnalyzing = false;
       notifyListeners();
     }

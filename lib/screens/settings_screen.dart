@@ -52,7 +52,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Programu ya uchunguzi wa retina kwa kutumia akili ya Optsam Fundus (RetinaAI Pro API).',
+                    'Programu ya uchunguzi wa retina kwa kutumia akili ya Optsam Fundus.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
                   ),
                   const SizedBox(height: 8),

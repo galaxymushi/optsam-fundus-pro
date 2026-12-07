@@ -1,7 +1,7 @@
 name: optsam_fundus_pro
 description: "Optsam Fundus Pro - native Android retinal screening app."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.13.7
@@ -16,6 +16,8 @@ dependencies:
   intl: ^0.19.0
   shared_preferences: ^2.3.3
   path_provider: ^2.1.5
+  pdf: ^3.13.1
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
