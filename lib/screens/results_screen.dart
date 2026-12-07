@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../app_state.dart';
@@ -8,7 +9,8 @@ import '../widgets/common.dart';
 
 class ResultsScreen extends StatelessWidget {
   final AppState app;
-  const ResultsScreen({super.key, required this.app});
+  final VoidCallback onNewScreening;
+  const ResultsScreen({super.key, required this.app, required this.onNewScreening});
 
   @override
   Widget build(BuildContext context) {
@@ -69,8 +71,44 @@ class ResultsScreen extends StatelessWidget {
           _QualityCard(checks: result.qualityChecks),
           const SizedBox(height: 12),
         ],
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _copySummary(context, result),
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+                icon: const Icon(Icons.copy_all_outlined, size: 16),
+                label: const Text('Nakili'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: onNewScreening,
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+                icon: const Icon(Icons.add_circle_outline, size: 16),
+                label: const Text('Uchunguzi mpya', maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         DisclaimerNote(text: result.disclaimer),
       ],
+    );
+  }
+
+  void _copySummary(BuildContext context, AnalyzeResult result) {
+    final grade = result.grade;
+    final conf = (result.confidence * 100).toStringAsFixed(1);
+    final summary = 'Optsam Fundus AI Screening\n'
+        'Grade: ${result.labelId ?? '-'} (${grade?.shortLabel ?? result.label ?? '-'})\n'
+        'Uhakika: $conf%\n'
+        'Ushauri: ${grade?.timeline ?? '-'}\n'
+        'Hii ni msaada wa uchunguzi, si utambuzi wa mwisho.';
+    Clipboard.setData(ClipboardData(text: summary));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Muhtasari umenakiliwa. Unaweza kuushare.')),
     );
   }
 
@@ -242,9 +280,11 @@ class _RejectionCard extends StatelessWidget {
             children: [
               const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
               const SizedBox(width: 8),
-              Text(
-                'Picha haikuchambuliwa',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.danger),
+              Expanded(
+                child: Text(
+                  'Picha haikuchambuliwa',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.danger),
+                ),
               ),
             ],
           ),

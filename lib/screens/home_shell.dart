@@ -39,7 +39,7 @@ class _HomeShellState extends State<HomeShell> {
       builder: (context, _) {
         final pages = [
           ScreeningScreen(app: _app, onAnalyzed: () => _goTab(1)),
-          ResultsScreen(app: _app),
+          ResultsScreen(app: _app, onNewScreening: () => _goTab(0)),
           HistoryScreen(app: _app),
           SettingsScreen(app: _app),
         ];

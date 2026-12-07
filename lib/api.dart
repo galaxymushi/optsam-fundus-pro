@@ -7,19 +7,25 @@ import 'models.dart';
 
 /// Optsam Fundus API client.
 ///
-/// Uses the same intelligence/backend as https://optsam-fundus.vercel.app
-/// (RetinaAI Pro API), including the required `X-Optsam-Key` header.
+/// The app talks to the Optsam proxy, which holds the `X-Optsam-Key` on the
+/// server. The key is never shipped inside the app.
 class OptsamApi {
-  static const String baseUrl = 'https://retinaai-pro-api.onrender.com';
-  static const String _apiKey = 'optsam-sec-2026-ea-clinical-ai-7f9a1b8c3d4e';
-
-  static Map<String, String> get _headers => {'X-Optsam-Key': _apiKey};
+  /// Base URL of the proxy, not the upstream API.
+  ///
+  /// Set it at build time:
+  /// flutter run --dart-define=OPTSAM_PROXY_URL=https://your-proxy.example.com
+  ///
+  /// The default points at the host machine for the Android emulator.
+  static const String baseUrl = String.fromEnvironment(
+    'OPTSAM_PROXY_URL',
+    defaultValue: 'http://10.0.2.2:8787',
+  );
 
   /// Returns (ok, version/model info or error text).
   static Future<({bool ok, String detail})> checkHealth() async {
     try {
       final res = await http
-          .get(Uri.parse('$baseUrl/api/health'), headers: _headers)
+          .get(Uri.parse('$baseUrl/api/health'))
           .timeout(const Duration(seconds: 25));
       if (res.statusCode != 200) {
         return (ok: false, detail: 'HTTP ${res.statusCode}');
@@ -40,7 +46,7 @@ class OptsamApi {
   static Future<Map<String, dynamic>?> getModelInfo() async {
     try {
       final res = await http
-          .get(Uri.parse('$baseUrl/api/model-info'), headers: _headers)
+          .get(Uri.parse('$baseUrl/api/model-info'))
           .timeout(const Duration(seconds: 25));
       if (res.statusCode != 200) return null;
       return jsonDecode(res.body) as Map<String, dynamic>;
@@ -50,22 +56,28 @@ class OptsamApi {
   }
 
   static Future<AnalyzeResult> analyzeImage(File file) async {
-    final uri = Uri.parse('$baseUrl/api/analyze');
-    final request = http.MultipartRequest('POST', uri);
-    request.headers.addAll(_headers);
-    request.files.add(await http.MultipartFile.fromPath('file', file.path));
+    final bytes = await file.readAsBytes();
+    final filename = file.path.split(RegExp(r'[\\/]')).last;
 
-    final streamed = await request.send().timeout(const Duration(seconds: 120));
-    final body = await streamed.stream.bytesToString();
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/api/analyze'),
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'X-Filename': filename,
+          },
+          body: bytes,
+        )
+        .timeout(const Duration(seconds: 120));
 
     Map<String, dynamic> json;
     try {
-      json = jsonDecode(body) as Map<String, dynamic>;
+      json = jsonDecode(res.body) as Map<String, dynamic>;
     } catch (_) {
       throw Exception('Jibu la server halikueleweka. Tafadhali jaribu tena.');
     }
 
-    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+    if (res.statusCode < 200 || res.statusCode >= 300) {
       final msg = json['message'] ?? json['detail'] ?? json['error'] ?? 'Hitilafu ya uchambuzi.';
       throw Exception(msg.toString());
     }

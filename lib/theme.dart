@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Optsam Fundus design tokens (single source of truth).
 class AppColors {
@@ -36,7 +35,7 @@ class AppRadius {
 
 ThemeData buildAppTheme() {
   final base = ThemeData(useMaterial3: true);
-  final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
+  final textTheme = base.textTheme.apply(fontFamily: 'PlusJakartaSans').apply(
     bodyColor: AppColors.ink,
     displayColor: AppColors.ink,
   );
@@ -90,7 +89,7 @@ ThemeData buildAppTheme() {
         disabledBackgroundColor: AppColors.teal.withValues(alpha: 0.4),
         disabledForegroundColor: Colors.white70,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 14),
+        textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontWeight: FontWeight.w700, fontSize: 14),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -98,13 +97,13 @@ ThemeData buildAppTheme() {
         foregroundColor: AppColors.ink,
         side: const BorderSide(color: AppColors.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 14),
+        textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontWeight: FontWeight.w700, fontSize: 14),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.tealDark,
-        textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 13),
+        textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontWeight: FontWeight.w700, fontSize: 13),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -112,7 +111,7 @@ ThemeData buildAppTheme() {
       indicatorColor: AppColors.tealSoft,
       height: 68,
       labelTextStyle: WidgetStateProperty.all(
-        GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w700),
+        const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: FontWeight.w700),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -130,12 +129,12 @@ ThemeData buildAppTheme() {
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.teal, width: 1.5),
       ),
-      hintStyle: GoogleFonts.plusJakartaSans(color: AppColors.inkFaint, fontSize: 13),
+      hintStyle: const TextStyle(fontFamily: 'PlusJakartaSans', color: AppColors.inkFaint, fontSize: 13),
     ),
     dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.navy,
-      contentTextStyle: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
+      contentTextStyle: const TextStyle(fontFamily: 'PlusJakartaSans', color: Colors.white, fontSize: 13),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
@@ -145,7 +144,7 @@ ThemeData buildAppTheme() {
 /// Darkroom mode (dark theme) used for low-light environments.
 ThemeData buildDarkTheme() {
   final base = ThemeData(useMaterial3: true, brightness: Brightness.dark);
-  final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
+  final textTheme = base.textTheme.apply(fontFamily: 'PlusJakartaSans').apply(
     bodyColor: const Color(0xFFF1F5F9),
     displayColor: const Color(0xFFF1F5F9),
   );
@@ -187,7 +186,7 @@ ThemeData buildDarkTheme() {
         backgroundColor: const Color(0xFF2DD4BF),
         foregroundColor: const Color(0xFF062A2A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 14),
+        textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontWeight: FontWeight.w700, fontSize: 14),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -195,7 +194,7 @@ ThemeData buildDarkTheme() {
       indicatorColor: const Color(0xFF12363A),
       height: 68,
       labelTextStyle: WidgetStateProperty.all(
-        GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w700),
+        const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: FontWeight.w700),
       ),
     ),
     appBarTheme: const AppBarTheme(

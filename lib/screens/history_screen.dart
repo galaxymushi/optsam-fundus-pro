@@ -8,31 +8,52 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class HistoryScreen extends StatelessWidget {
+class HistoryScreen extends StatefulWidget {
   final AppState app;
   const HistoryScreen({super.key, required this.app});
 
   @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  String _query = '';
+
+  @override
   Widget build(BuildContext context) {
-    final history = app.history;
-    final safe = history.where((h) => (h.labelId ?? 0) == 0).length;
-    final followUp = history.length - safe;
+    final app = widget.app;
+    final all = app.history;
+    final history = _query.isEmpty
+        ? all
+        : all.where((h) {
+            final grade = GradeInfo.fromLabelId(h.labelId) ?? GradeInfo.fromLabel(h.label ?? '');
+            final text = '${h.fileName} ${grade?.shortLabel ?? ''} ${h.label ?? ''}'.toLowerCase();
+            return text.contains(_query.toLowerCase());
+          }).toList();
+
+    final safe = all.where((h) => (h.labelId ?? 0) == 0).length;
+    final followUp = all.length - safe;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Historia', style: Theme.of(context).textTheme.headlineMedium),
-                Text('Uchunguzi uliohifadhiwa kwenye kifaa',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkSoft)),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Historia', style: Theme.of(context).textTheme.headlineMedium),
+                  Text(
+                    'Uchunguzi uliohifadhiwa kwenye kifaa',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkSoft),
+                  ),
+                ],
+              ),
             ),
-            if (history.isNotEmpty)
+            if (all.isNotEmpty)
               TextButton(
                 onPressed: () => _confirmClear(context),
                 child: const Text('Futa yote'),
@@ -42,7 +63,7 @@ class HistoryScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _SummaryPill(value: '${history.length}', label: 'Jumla')),
+            Expanded(child: _SummaryPill(value: '${all.length}', label: 'Jumla')),
             const SizedBox(width: 8),
             Expanded(child: _SummaryPill(value: '$safe', label: 'Salama', color: AppColors.success)),
             const SizedBox(width: 8),
@@ -50,7 +71,17 @@ class HistoryScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        if (history.isEmpty)
+        TextField(
+          onChanged: (v) => setState(() => _query = v),
+          decoration: const InputDecoration(
+            hintText: 'Tafuta uchunguzi...',
+            prefixIcon: Icon(Icons.search, size: 20, color: AppColors.inkFaint),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const SectionLabel('Hivi karibuni'),
+        const SizedBox(height: 8),
+        if (all.isEmpty)
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,11 +95,41 @@ class HistoryScreen extends StatelessWidget {
               ],
             ),
           )
+        else if (history.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              'Hakuna matokeo yanayolingana na "$_query".',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
+            ),
+          )
         else
           ...history.map((entry) => Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _HistoryTile(entry: entry),
               )),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F6F6),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFD5E7E8)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.shield_outlined, size: 18, color: AppColors.teal),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Historia inahifadhiwa kwenye kifaa chako. Unaweza kufuta rekodi wakati wowote.',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkSoft, height: 1.55),
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -87,7 +148,7 @@ class HistoryScreen extends StatelessWidget {
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () {
               Navigator.of(ctx).pop();
-              app.clearHistory();
+              widget.app.clearHistory();
             },
             child: const Text('Futa historia'),
           ),
