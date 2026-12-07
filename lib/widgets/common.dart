@@ -12,14 +12,13 @@ class OptsamLogo extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.08),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: Colors.white,
         border: Border.all(color: AppColors.teal.withValues(alpha: 0.15)),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Image.asset('assets/images/app_icon.webp', fit: BoxFit.contain),
+      child: Image.asset('assets/images/app_icon.webp', fit: BoxFit.cover),
     );
   }
 }
