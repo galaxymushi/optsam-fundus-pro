@@ -39,7 +39,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Chunguza'), findsOneWidget);
     expect(find.text('Matokeo'), findsOneWidget);
     expect(find.text('Historia'), findsOneWidget);

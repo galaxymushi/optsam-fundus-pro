@@ -264,3 +264,23 @@ class DisclaimerNote extends StatelessWidget {
     );
   }
 }
+
+/// Short, factual privacy note shared by the welcome and settings screens.
+Future<void> showPrivacyDialog(BuildContext context) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Sera ya faragha'),
+      content: const SingleChildScrollView(
+        child: Text(
+          'Picha unazochagua hutumwa kwa API ya Optsam kwa ajili ya uchambuzi tu. '
+          'Historia ya uchunguzi huhifadhiwa kwenye kifaa chako, na unaweza kuifuta wakati wowote. '
+          'App haihifadhi key ya API ndani yake.',
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Sawa')),
+      ],
+    ),
+  );
+}

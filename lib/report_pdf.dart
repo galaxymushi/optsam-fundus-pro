@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -15,11 +17,12 @@ final _line = PdfColor.fromHex('#D5E7E8');
 final _surfaceMuted = PdfColor.fromHex('#F0ECE2');
 
 /// Builds a one-page (or more) clinical summary PDF for a result.
-Future<File> buildReportPdf(AnalyzeResult result) async {
+Future<List<int>> buildReportPdfBytes(AnalyzeResult result) async {
   final doc = pw.Document();
   final grade = result.grade;
   final date = DateTime.tryParse(result.processedAt ?? '')?.toLocal() ?? DateTime.now();
   final confidence = (result.confidence * 100).clamp(0, 100).toStringAsFixed(1);
+  final logo = await _loadRoundLogo();
 
   doc.addPage(
     pw.MultiPage(
@@ -28,24 +31,43 @@ Future<File> buildReportPdf(AnalyzeResult result) async {
       header: (context) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
-            'Optsam Fundus',
-            style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: _teal),
-          ),
-          pw.Text(
-            'Ripoti ya Uchunguzi wa Retina',
-            style: pw.TextStyle(fontSize: 11, color: _inkSoft),
+          pw.Row(
+            children: [
+              if (logo != null) ...[
+                pw.Image(logo, width: 42, height: 42),
+                pw.SizedBox(width: 10),
+              ],
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'Optsam Fundus',
+                    style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: _teal),
+                  ),
+                  pw.Text(
+                    'Ripoti ya Uchunguzi wa Retina',
+                    style: pw.TextStyle(fontSize: 11, color: _inkSoft),
+                  ),
+                ],
+              ),
+            ],
           ),
           pw.SizedBox(height: 6),
           pw.Divider(color: _line),
         ],
       ),
-      footer: (context) => pw.Align(
-        alignment: pw.Alignment.centerRight,
-        child: pw.Text(
-          'Ukurasa ${context.pageNumber} / ${context.pagesCount}',
-          style: pw.TextStyle(fontSize: 9, color: _inkSoft),
-        ),
+      footer: (context) => pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(
+            '© 2026 Optsam Fundus',
+            style: pw.TextStyle(fontSize: 9, color: _inkSoft),
+          ),
+          pw.Text(
+            'Ukurasa ${context.pageNumber} / ${context.pagesCount}',
+            style: pw.TextStyle(fontSize: 9, color: _inkSoft),
+          ),
+        ],
       ),
       build: (context) => [
         pw.Text(DateFormat('dd MMM yyyy, HH:mm').format(date)),
@@ -110,11 +132,16 @@ Future<File> buildReportPdf(AnalyzeResult result) async {
     ),
   );
 
+  return doc.save();
+}
+
+Future<File> buildReportPdf(AnalyzeResult result) async {
+  final bytes = await buildReportPdfBytes(result);
   final dir = await getTemporaryDirectory();
   final file = File(
     '${dir.path}${Platform.pathSeparator}optsam_ripoti_${DateTime.now().millisecondsSinceEpoch}.pdf',
   );
-  await file.writeAsBytes(await doc.save());
+  await file.writeAsBytes(bytes);
   return file;
 }
 
@@ -190,4 +217,35 @@ String _clean(Object? value) {
   }
 
   return buffer.toString();
+}
+
+/// Loads the brand icon and masks it into a circle, returning PNG bytes.
+Future<pw.MemoryImage?> _loadRoundLogo() async {
+  try {
+    final data = await rootBundle.load('assets/images/app_icon.webp');
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List(), targetWidth: 256);
+    final frame = await codec.getNextFrame();
+    final source = frame.image;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    final size = source.width.toDouble();
+    final rect = ui.Rect.fromLTWH(0, 0, size, size);
+    canvas.clipPath(ui.Path()..addOval(rect));
+    canvas.drawImage(source, ui.Offset.zero, ui.Paint()..filterQuality = ui.FilterQuality.high);
+
+    final picture = recorder.endRecording();
+    final rounded = await picture.toImage(source.width, source.height);
+    final png = await rounded.toByteData(format: ui.ImageByteFormat.png);
+
+    rounded.dispose();
+    picture.dispose();
+    source.dispose();
+    codec.dispose();
+
+    if (png == null) return null;
+    return pw.MemoryImage(png.buffer.asUint8List());
+  } catch (_) {
+    return null;
+  }
 }

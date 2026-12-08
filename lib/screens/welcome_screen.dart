@@ -44,67 +44,88 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
               builder: (context, constraints) => SingleChildScrollView(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: IntrinsicHeight(
-                    child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: Column(
-                children: [
-                  const Align(
-                    alignment: Alignment.centerRight,
-                    child: _LangPill(),
-                  ),
-                  const Spacer(),
-                  const OptsamLogo(size: 168),
-                  const SizedBox(height: 24),
-                  Text(
-                    'KARIBU',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: AppColors.teal,
-                          letterSpacing: 1.6,
-                          fontWeight: FontWeight.w800,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          children: [
+                            const Align(
+                              alignment: Alignment.centerRight,
+                              child: _LangPill(),
+                            ),
+                            const SizedBox(height: 24),
+                            const OptsamLogo(size: 176),
+                            const SizedBox(height: 24),
+                            Text(
+                              'KARIBU',
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                    color: AppColors.teal,
+                                    letterSpacing: 1.6,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text.rich(
+                              TextSpan(
+                                text: 'Optsam ',
+                                style: const TextStyle(color: AppColors.ink),
+                                children: const [
+                                  TextSpan(text: 'Fundus', style: TextStyle(color: AppColors.teal)),
+                                ],
+                              ),
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 38, height: 1.08),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              'Uchunguzi wa retina kwa msaada wa AI. Piga picha, pata matokeo, na hifadhi historia kwa usalama.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.inkSoft, height: 1.7),
+                            ),
+                            const SizedBox(height: 24),
+                            const _FeatureRow(text: 'Piga au pakia picha ya fundus.'),
+                            const SizedBox(height: 10),
+                            const _FeatureRow(text: 'Pata uchambuzi wa AI wa Optsam Fundus.'),
+                            const SizedBox(height: 10),
+                            const _FeatureRow(text: 'Hifadhi historia ya uchunguzi kwenye kifaa.'),
+                          ],
                         ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text.rich(
-                    TextSpan(
-                      text: 'Optsam ',
-                      style: const TextStyle(color: AppColors.ink),
-                      children: const [
-                        TextSpan(text: 'Fundus', style: TextStyle(color: AppColors.teal)),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 24),
+                          child: Column(
+                            children: [
+                              SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: FilledButton(
+                                  onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
+                                  child: const Text(
+                                    'Anza uchunguzi',
+                                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Matokeo ni msaada wa uchunguzi, si utambuzi wa mwisho.',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkFaint),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '© 2026 Optsam Fundus · Haki zote zimehifadhiwa.',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(color: AppColors.inkFaint, fontSize: 10),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
-                    ),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 38, height: 1.08),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Uchunguzi wa retina kwa msaada wa AI. Piga picha, pata matokeo, na hifadhi historia kwa usalama.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.inkSoft, height: 1.7),
-                  ),
-                  const SizedBox(height: 24),
-                  const _FeatureRow(text: 'Piga au pakia picha ya fundus.'),
-                  const SizedBox(height: 10),
-                  const _FeatureRow(text: 'Pata uchambuzi wa AI wa Optsam Fundus.'),
-                  const SizedBox(height: 10),
-                  const _FeatureRow(text: 'Hifadhi historia ya uchunguzi kwenye kifaa.'),
-                  const Spacer(),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton(
-                      onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
-                      child: const Text('Anza uchunguzi', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Matokeo ni msaada wa uchunguzi, si utambuzi wa mwisho.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.inkFaint),
-                  ),
-                ],
-              ),
                     ),
                   ),
                 ),
